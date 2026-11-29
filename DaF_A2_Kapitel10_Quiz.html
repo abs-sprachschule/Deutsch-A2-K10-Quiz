@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF A2 – Kapitel 10: Neue Arbeit – neue Stadt</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu A2 • Kapitel 10</div>
+            <h1>Neue Arbeit – neue Stadt</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (12 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie das Gespräch. Welches Viertel empfiehlt Herr Studer, weil es direkt am See liegt?", audioText: "Martin: Das Seefeld, Kreis 8, ist direkt am See. Das ist eine sehr schöne Lage. Aber die Mieten sind hoch.", transcript: "Martin: Das Seefeld, Kreis 8, ist direkt am See. Das ist eine sehr schöne Lage. Aber die Mieten sind hoch.", options: ["City, Kreis 1", "Seefeld, Kreis 8", "Witikon, Kreis 7", "Enge, Kreis 2"], correctIndex: 1, explanation: "Martin sagt: „Das Seefeld, Kreis 8, ist direkt am See.“" },
+      { id: 2, category: "Hörverstehen", prompt: "Was ist der Nachteil vom Seefeld (Kreis 8)?", audioText: "Martin: ... Aber die Mieten sind hoch.", transcript: "Martin: Das Seefeld, Kreis 8, ist direkt am See. Das ist eine sehr schöne Lage. Aber die Mieten sind hoch.", options: ["Es ist zu weit weg.", "Die Mieten sind hoch.", "Es gibt keine Geschäfte.", "Es ist zu laut."], correctIndex: 1, explanation: "Martin sagt: „Aber die Mieten sind hoch.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Was kann man in der City (Kreis 1) sehr gut machen?", audioText: "Martin: Die City, Kreis 1, ist an der Bahnhofstrasse. Da kann man sehr gut einkaufen, es gibt viele große Kaufhäuser.", transcript: "Martin: Die City, Kreis 1, ist an der Bahnhofstrasse. Da kann man sehr gut einkaufen, es gibt viele große Kaufhäuser.", options: ["Wandern", "Einkaufen", "Schwimmen", "Parken"], correctIndex: 1, explanation: "Martin sagt: „Da kann man sehr gut einkaufen, es gibt viele große Kaufhäuser.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Warum rät Martin von der City (Kreis 1) ab?", audioText: "Martin: Aber es ist sehr laut und es gibt nicht viele Wohnungen.", transcript: "Martin: Aber es ist sehr laut und es gibt nicht viele Wohnungen.", options: ["Es ist zu ruhig.", "Es ist sehr laut und es gibt wenige Wohnungen.", "Es ist zu teuer.", "Es gibt keine Geschäfte."], correctIndex: 1, explanation: "Martin nennt die Nachteile: „sehr laut“ und „nicht viele Wohnungen“." },
+      { id: 5, category: "Hörverstehen", prompt: "Was ist der Vorteil vom Lindenhof (Kreis 1)?", audioText: "Martin: Der Lindenhof ist ein kleines Quartier in der Altstadt. Es ist ruhig und es gibt viele Restaurants.", transcript: "Martin: Der Lindenhof ist ein kleines Quartier in der Altstadt. Es ist ruhig und es gibt viele Restaurants.", options: ["Es ist direkt am See.", "Es ist ein kleines Quartier in der Altstadt, ruhig mit vielen Restaurants.", "Es hat die günstigsten Mieten.", "Es ist sehr laut."], correctIndex: 1, explanation: "Martin sagt: „Der Lindenhof ist ein kleines Quartier in der Altstadt. Es ist ruhig und es gibt viele Restaurants.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Warum ist der Lindenhof für Andrea vielleicht nicht ideal?", audioText: "Martin: Aber der Wohnungsmarkt ist klein. Oft wohnen dort nur Freunde und Bekannte.", transcript: "Martin: Aber der Wohnungsmarkt ist klein. Oft wohnen dort nur Freunde und Bekannte.", options: ["Es ist zu weit weg.", "Der Wohnungsmarkt ist klein.", "Es ist zu laut.", "Es gibt keine Restaurants."], correctIndex: 1, explanation: "Martin sagt: „Aber der Wohnungsmarkt ist klein.“" },
+      { id: 7, category: "Hörverstehen", prompt: "Welcher Kreis hat laut Martin günstige Mieten und gute Verkehrsverbindungen?", audioText: "Martin: Witikon, Kreis 7, hat günstige Mieten und gute Verkehrsverbindungen. Aber es ist etwas außerhalb.", transcript: "Martin: Witikon, Kreis 7, hat günstige Mieten und gute Verkehrsverbindungen. Aber es ist etwas außerhalb.", options: ["Seefeld (Kreis 8)", "City (Kreis 1)", "Witikon (Kreis 7)", "Enge (Kreis 2)"], correctIndex: 2, explanation: "Martin sagt: „Witikon, Kreis 7, hat günstige Mieten und gute Verkehrsverbindungen.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Was ist der Nachteil von Witikon (Kreis 7)?", audioText: "Martin: ... Aber es ist etwas außerhalb.", transcript: "Martin: ... Aber es ist etwas außerhalb.", options: ["Es ist zu teuer.", "Es ist etwas außerhalb.", "Es ist zu laut.", "Es gibt keine Verkehrsverbindungen."], correctIndex: 1, explanation: "Martin sagt: „Aber es ist etwas außerhalb.“" },
+      { id: 9, category: "Hörverstehen", prompt: "Was ist der Vorteil von Enge (Kreis 2)?", audioText: "Martin: Enge, Kreis 2, ist sehr ruhig. Es gibt viele alte Häuser.", transcript: "Martin: Enge, Kreis 2, ist sehr ruhig. Es gibt viele alte Häuser.", options: ["Es ist sehr laut.", "Es ist sehr ruhig und hat viele alte Häuser.", "Es ist direkt am See.", "Es ist sehr zentral."], correctIndex: 1, explanation: "Martin sagt: „Enge, Kreis 2, ist sehr ruhig. Es gibt viele alte Häuser.“" },
+      { id: 10, category: "Hörverstehen", prompt: "Welche Wohnung wählen Andrea und Lara am Ende?", audioText: "Lara: Die Wohnung in der Enge ist super. Sie hat einen Kamin und ein Bad mit Fenster. Und die Miete ist okay.", transcript: "Lara: Die Wohnung in der Enge ist super. Sie hat einen Kamin und ein Bad mit Fenster. Und die Miete ist okay.", options: ["Die Wohnung in der City", "Die Wohnung in Witikon", "Die Wohnung in der Enge", "Die Wohnung am See"], correctIndex: 2, explanation: "Lara sagt: „Die Wohnung in der Enge ist super.“" },
+      { id: 11, category: "Hörverstehen", prompt: "Was ist ein Vorteil der Wohnung in der Enge für Andrea und Lara?", audioText: "Lara: ... Sie hat einen Kamin und ein Bad mit Fenster.", transcript: "Lara: ... Sie hat einen Kamin und ein Bad mit Fenster.", options: ["Sie hat einen Balkon.", "Sie hat einen Kamin und ein Bad mit Fenster.", "Sie ist direkt am See.", "Sie ist sehr modern."], correctIndex: 1, explanation: "Lara nennt den Kamin und das Bad mit Fenster als Vorteile." },
+      { id: 12, category: "Hörverstehen", prompt: "Was ist die Hausordnung bezüglich Lärm?", audioText: "Frau Wyss: Von 12 bis 13 Uhr ist Mittagsruhe. Ab 22 Uhr ist Lärm verboten.", transcript: "Frau Wyss: Von 12 bis 13 Uhr ist Mittagsruhe. Ab 22 Uhr ist Lärm verboten.", options: ["Lärm ist immer verboten.", "Von 12 bis 13 Uhr ist Mittagsruhe und ab 22 Uhr ist Lärm verboten.", "Man darf nur abends laut sein.", "Es gibt keine Regeln."], correctIndex: 1, explanation: "Die Hausordnung besagt: „Von 12 bis 13 Uhr ist Mittagsruhe. Ab 22 Uhr ist Lärm verboten.“" },
+
+      // --- LESEVERSTEHEN (12 Fragen) ---
+      { id: 13, category: "Leseverstehen", prompt: "Lesen Sie die Wohnungsanzeige A. Wie groß ist die Wohnung?", options: ["80 m²", "58 m²", "73 m²", "100 m²"], correctIndex: 0, explanation: "In Anzeige A steht: „3-Zimmer-Wohnung, 80 m²“." },
+      { id: 14, category: "Leseverstehen", prompt: "Wie hoch ist die Miete für Wohnung A?", options: ["1'410 Fr.", "1'940 Fr.", "4'772 Fr.", "2'984 Fr."], correctIndex: 0, explanation: "In Anzeige A steht: „1'410 Fr.“" },
+      { id: 15, category: "Leseverstehen", prompt: "Welche Wohnung ist am teuersten?", options: ["Wohnung A", "Wohnung B", "Wohnung C", "Wohnung D"], correctIndex: 1, explanation: "Wohnung B kostet 4'772 Fr., das ist der höchste Preis." },
+      { id: 16, category: "Leseverstehen", prompt: "Welche Wohnung ist am günstigsten?", options: ["Wohnung A", "Wohnung B", "Wohnung C", "Wohnung D"], correctIndex: 0, explanation: "Wohnung A kostet 1'410 Fr., das ist der niedrigste Preis." },
+      { id: 17, category: "Leseverstehen", prompt: "Welche Wohnung hat einen Kamin?", options: ["Wohnung A", "Wohnung B", "Wohnung C", "Wohnung D"], correctIndex: 2, explanation: "In Anzeige C steht: „Kamin“." },
+      { id: 18, category: "Leseverstehen", prompt: "Welche Wohnung hat zwei Terrassen?", options: ["Wohnung A", "Wohnung B", "Wohnung C", "Wohnung D"], correctIndex: 1, explanation: "In Anzeige B steht: „2 Terrassen“." },
+      { id: 19, category: "Leseverstehen", prompt: "Welche Wohnung ist im 11. Obergeschoss?", options: ["Wohnung A", "Wohnung B", "Wohnung C", "Wohnung D"], correctIndex: 0, explanation: "In Anzeige A steht: „11. Obergeschoss (mit Lift)“." },
+      { id: 20, category: "Leseverstehen", prompt: "Was besagt § 1 der Hausordnung?", options: ["Man darf keine Haustiere halten.", "Hauseingang, Treppenhaus und Flure müssen immer frei sein. Es gilt Rauchverbot.", "Man darf ab 22 Uhr nicht mehr duschen.", "Kinder dürfen nicht auf dem Hof spielen."], correctIndex: 1, explanation: "§ 1 besagt: „Hauseingang, Treppenhaus und Flure müssen immer frei sein. Es gilt Rauchverbot.“" },
+      { id: 21, category: "Leseverstehen", prompt: "Was besagt § 4 der Hausordnung?", options: ["Man darf keine Kinder haben.", "Kinder dürfen auf dem Hof spielen.", "Man darf nur montags waschen.", "Man muss den Müll in den Hausflur stellen."], correctIndex: 1, explanation: "§ 4 besagt: „Kinder dürfen auf dem Hof spielen.“" },
+      { id: 22, category: "Leseverstehen", prompt: "Was besagt § 7 der Hausordnung?", options: ["Haustiere sind verboten.", "Mieter dürfen Haustiere haben, müssen aber den Vermieter informieren.", "Man darf nur Hunde halten.", "Man muss den Vermieter fragen, bevor man Kinder bekommt."], correctIndex: 1, explanation: "§ 7 besagt: „Mieter dürfen Haustiere haben, müssen aber den Vermieter informieren.“" },
+      { id: 23, category: "Leseverstehen", prompt: "Was ist ein „Quartier“ in der Schweiz?", options: ["Ein Stadtviertel", "Ein Haus", "Ein Zimmer", "Ein Geschäft"], correctIndex: 0, explanation: "Ein Quartier ist ein Stadtviertel (in Deutschland sagt man auch Viertel)." },
+      { id: 24, category: "Leseverstehen", prompt: "Was ist eine „Altbauwohnung“?", options: ["Eine Wohnung in einem alten Gebäude", "Eine Wohnung im Erdgeschoss", "Eine sehr moderne Wohnung", "Eine Wohnung mit Garten"], correctIndex: 0, explanation: "Altbauwohnungen sind in älteren Gebäuden, oft mit hohen Decken und Parkett." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 25, category: "Grammatik", prompt: "Komparativ von „teuer“:", options: ["teuerer", "teurer", "am teuersten", "teuerst"], correctIndex: 1, explanation: "Der Komparativ von „teuer“ ist „teurer“ (das „e“ fällt weg)." },
+      { id: 26, category: "Grammatik", prompt: "Superlativ von „groß“:", options: ["größer", "am größten", "größten", "groß"], correctIndex: 1, explanation: "Der Superlativ von „groß“ ist „am größten“ (mit Umlaut)." },
+      { id: 27, category: "Grammatik", prompt: "Komparativ von „klein“:", options: ["kleiner", "am kleinsten", "klein", "kleinst"], correctIndex: 0, explanation: "Der Komparativ von „klein“ ist „kleiner“." },
+      { id: 28, category: "Grammatik", prompt: "Superlativ von „klein“:", options: ["kleiner", "am kleinsten", "klein", "kleinst"], correctIndex: 1, explanation: "Der Superlativ von „klein“ ist „am kleinsten“." },
+      { id: 29, category: "Grammatik", prompt: "Komparativ von „gut“:", options: ["guter", "besser", "am besten", "gut"], correctIndex: 1, explanation: "Der Komparativ von „gut“ ist unregelmäßig: „besser“." },
+      { id: 30, category: "Grammatik", prompt: "Superlativ von „gut“:", options: ["besser", "am besten", "gut", "besten"], correctIndex: 1, explanation: "Der Superlativ von „gut“ ist „am besten“." },
+      { id: 31, category: "Grammatik", prompt: "Komparativ von „viel“:", options: ["vieler", "mehr", "am meisten", "viel"], correctIndex: 1, explanation: "Der Komparativ von „viel“ ist „mehr“." },
+      { id: 32, category: "Grammatik", prompt: "Superlativ von „gern“:", options: ["lieber", "am liebsten", "gern", "gernst"], correctIndex: 1, explanation: "Der Superlativ von „gern“ ist „am liebsten“." },
+      { id: 33, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Schlüssel.“ (ich)", options: ["meiner", "mein", "meine", "meins"], correctIndex: 0, explanation: "„Schlüssel“ ist maskulin (der Schlüssel). Possessiv: meiner." },
+      { id: 34, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Tasche.“ (du)", options: ["deiner", "dein", "deine", "deins"], correctIndex: 2, explanation: "„Tasche“ ist feminin (die Tasche). Possessiv: deine." },
+      { id: 35, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Buch.“ (er)", options: ["seiner", "sein", "seine", "seins"], correctIndex: 3, explanation: "„Buch“ ist neutral (das Buch). Possessiv: seins (sein + es)." },
+      { id: 36, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Auto.“ (wir)", options: ["unserer", "unser", "unsere", "unseres"], correctIndex: 1, explanation: "„Auto“ ist neutral (das Auto). Possessiv: unser (unser Auto)." },
+      { id: 37, category: "Grammatik", prompt: "Possessivpronomen: „Das sind ___ Schlüssel.“ (ihr)", options: ["eure", "euer", "eurer", "eures"], correctIndex: 0, explanation: "„Schlüssel“ ist Plural. Possessiv: eure (eure Schlüssel)." },
+      { id: 38, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Wohnung.“ (sie / Plural)", options: ["ihre", "ihr", "ihrer", "ihres"], correctIndex: 0, explanation: "„Wohnung“ ist feminin. Possessiv für „sie“ (Plural): ihre." },
+      { id: 39, category: "Grammatik", prompt: "Possessivpronomen: „Das ist ___ Wohnung.“ (Sie / formell)", options: ["Ihre", "Ihr", "Ihrer", "Ihres"], correctIndex: 0, explanation: "„Wohnung“ ist feminin. Formell: Ihre." },
+      { id: 40, category: "Grammatik", prompt: "Komparativ: „Wohnung A ist ___ als Wohnung B.“ (groß)", options: ["größer", "großer", "am größten", "groß"], correctIndex: 0, explanation: "Komparativ von „groß“: größer." },
+      { id: 41, category: "Grammatik", prompt: "Superlativ: „Wohnung A ist ___ .“ (teuer)", options: ["teurer", "am teuersten", "teuer", "teuerst"], correctIndex: 1, explanation: "Superlativ von „teuer“: am teuersten." },
+      { id: 42, category: "Grammatik", prompt: "Komparativ: „Wohnung C ist ___ als Wohnung D.“ (klein)", options: ["kleiner", "klein", "am kleinsten", "kleinst"], correctIndex: 0, explanation: "Komparativ von „klein“: kleiner." },
+      { id: 43, category: "Grammatik", prompt: "Superlativ: „Wohnung B ist ___ .“ (gut)", options: ["besser", "am besten", "gut", "besten"], correctIndex: 1, explanation: "Superlativ von „gut“: am besten." },
+      { id: 44, category: "Grammatik", prompt: "Komparativ: „Wohnung D ist ___ als Wohnung A.“ (groß)", options: ["größer", "großer", "am größten", "groß"], correctIndex: 0, explanation: "Komparativ von „groß“: größer." },
+
+      // --- WORTSCHATZ (13 Fragen) ---
+      { id: 45, category: "Wortschatz", prompt: "Was ist die „Miete“?", options: ["Das Geld, das man für das Wohnen bezahlt.", "Das Geld, das man für Essen bezahlt.", "Die Kaution.", "Die Nebenkosten."], correctIndex: 0, explanation: "Die Miete ist der monatliche Betrag, den man für die Nutzung einer Wohnung zahlt." },
+      { id: 46, category: "Wortschatz", prompt: "Was sind „Nebenkosten“?", options: ["Die Miete", "Zusätzliche Kosten wie Wasser, Heizung, Müllabfuhr", "Die Kaution", "Die Kosten für den Umzug"], correctIndex: 1, explanation: "Nebenkosten sind die zusätzlichen monatlichen Kosten, die nicht in der Kaltmiete enthalten sind." },
+      { id: 47, category: "Wortschatz", prompt: "Was ist eine „Kaution“?", options: ["Eine Sicherheitszahlung, die man bei Einzug leistet und bei Auszug zurückbekommt.", "Die erste Miete.", "Ein Geschenk für den Vermieter.", "Die Kosten für die Renovierung."], correctIndex: 0, explanation: "Die Kaution ist eine Sicherheit für den Vermieter." },
+      { id: 48, category: "Wortschatz", prompt: "Was ist eine „Altbauwohnung“?", options: ["Eine Wohnung in einem alten Gebäude", "Eine Wohnung im Erdgeschoss", "Eine sehr moderne Wohnung", "Eine Wohnung mit Garten"], correctIndex: 0, explanation: "Altbauwohnungen sind in älteren Gebäuden, oft mit hohen Decken und Parkett." },
+      { id: 49, category: "Wortschatz", prompt: "Was ist ein „Balkon“?", options: ["Eine Terrasse im Erdgeschoss", "Ein kleiner, erhöhter Freisitz an der Wohnung", "Ein Zimmer", "Ein Kellerraum"], correctIndex: 1, explanation: "Ein Balkon ist ein kleiner Freisitz, der an der Fassade eines Gebäudes angebracht ist." },
+      { id: 50, category: "Wortschatz", prompt: "Was ist eine „Hausordnung“?", options: ["Ein Gesetzbuch", "Regeln für das Zusammenleben im Haus", "Ein Mietvertrag", "Ein Protokoll"], correctIndex: 1, explanation: "Die Hausordnung regelt das Zusammenleben der Mieter (z.B. Ruhezeiten, Mülltrennung)." },
+      { id: 51, category: "Wortschatz", prompt: "Was bedeutet „Lärm“?", options: ["Laute, störende Geräusche", "Musik", "Ruhe", "Stille"], correctIndex: 0, explanation: "Lärm ist unerwünschter, lauter Schall." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist die „Mittagsruhe“?", options: ["Eine Pause am Mittag, in der es ruhig sein muss.", "Das Mittagessen.", "Ein Mittagsschlaf.", "Eine Veranstaltung am Mittag."], correctIndex: 0, explanation: "Die Mittagsruhe ist eine festgelegte Zeit (meist 12-13 Uhr), in der man keinen Lärm machen darf." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist ein „Vormieter“?", options: ["Der Mieter, der vor Ihnen in der Wohnung gewohnt hat.", "Der Vermieter.", "Der Nachbar.", "Der Hausmeister."], correctIndex: 0, explanation: "Der Vormieter ist die Person, die vor dem neuen Mieter in der Wohnung gelebt hat." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist ein „Nachmieter“?", options: ["Der Mieter, der nach Ihnen in die Wohnung zieht.", "Der Vermieter.", "Der Vormieter.", "Der Hausmeister."], correctIndex: 0, explanation: "Der Nachmieter ist die Person, die nach dem aktuellen Mieter in die Wohnung einzieht." },
+      { id: 55, category: "Wortschatz", prompt: "Was bedeutet „renoviert“?", options: ["Instand gesetzt, erneuert (z.B. frisch gestrichen)", "Abgerissen", "Verkauft", "Vermietet"], correctIndex: 0, explanation: "Eine renovierte Wohnung wurde instand gesetzt (neue Farbe, neue Böden etc.)." },
+      { id: 56, category: "Wortschatz", prompt: "Was ist ein „Lift“?", options: ["Ein Aufzug", "Eine Treppe", "Ein Balkon", "Ein Keller"], correctIndex: 0, explanation: "Ein Lift ist ein Aufzug." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist ein „Kamin“?", options: ["Eine offene Feuerstelle in der Wohnung", "Ein Fenster", "Eine Heizung", "Eine Tür"], correctIndex: 0, explanation: "Ein Kamin ist eine Feuerstelle, oft mit einem Schornstein." },
+
+      // --- LÜCKENTEXT (8 Fragen) ---
+      { id: 58, category: "Lückentext", prompt: "Ergänzen Sie den Komparativ: „Die Wohnung A ist ___ als Wohnung B.“ (groß)", options: ["größer", "großer", "am größten", "groß"], correctIndex: 0, explanation: "Komparativ von „groß“: größer." },
+      { id: 59, category: "Lückentext", prompt: "Ergänzen Sie den Superlativ: „Wohnung A ist ___ .“ (teuer)", options: ["am teuersten", "teurer", "teuer", "teuerst"], correctIndex: 0, explanation: "Superlativ von „teuer“: am teuersten." },
+      { id: 60, category: "Lückentext", prompt: "Ergänzen Sie das Possessivpronomen: „Das ist ___ Schlüssel.“ (ich)", options: ["meiner", "mein", "meine", "meins"], correctIndex: 0, explanation: "„Schlüssel“ ist maskulin. Possessiv: meiner." },
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das Possessivpronomen: „Das ist ___ Tasche.“ (du)", options: ["deine", "dein", "deiner", "deins"], correctIndex: 0, explanation: "„Tasche“ ist feminin. Possessiv: deine." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie das Possessivpronomen: „Das ist ___ Buch.“ (er)", options: ["seins", "sein", "seine", "seiner"], correctIndex: 0, explanation: "„Buch“ ist neutral. Possessiv: seins." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie das Possessivpronomen: „Das ist ___ Auto.“ (wir)", options: ["unser", "unsere", "unserer", "unseres"], correctIndex: 0, explanation: "„Auto“ ist neutral. Possessiv: unser." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie den Komparativ: „Wohnung C ist ___ als Wohnung D.“ (klein)", options: ["kleiner", "klein", "am kleinsten", "kleinst"], correctIndex: 0, explanation: "Komparativ von „klein“: kleiner." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie den Superlativ: „Wohnung B ist ___ .“ (gut)", options: ["am besten", "besser", "gut", "besten"], correctIndex: 0, explanation: "Superlativ von „gut“: am besten." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
